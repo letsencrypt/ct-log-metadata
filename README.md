@@ -1,6 +1,8 @@
 # Let's Encrypt Certificate Transparency Logs
 
-This repository contains all root CAs from whom [Let's Encrypt's Certificate Transparency Logs](https://letsencrypt.org/docs/ct-logs/) accept leaf certificates.
+This repository contains some root CAs from which [Let's Encrypt's Certificate Transparency Logs](https://letsencrypt.org/docs/ct-logs/) accept leaf certificates.
+
+Let's Encrypt keeps accepted roots up to date with CCADB, but we accept some additional roots.
 
 Certificates are stored in the `roots/` directory:
 
@@ -8,7 +10,9 @@ Certificates are stored in the `roots/` directory:
 
 2. The `roots/testing/` directory, which is only included in the bundle for testing logs.
 
-# Submitting a CA root for inclusion
+# Submitting a testing CA root for inclusion
+
+We accept submissions for testing CAs _only_.
 
 First, you'll need to install [certigo](https://github.com/square/certigo).
 
@@ -22,6 +26,11 @@ Create a [new pull
 request](https://github.com/letsencrypt/ct-log-metadata/compare?template=root_inclusion.md)
 and fill out the provided template. All communication will be performed via
 responses to your PR.
+
+We ask that you also provide evidence that the indicated certs were generated
+by the CA, or that you are operating as an authorized representative of the CA.
+The easiest way to accomplish this is to post the staging certificates on the CA
+website, [like Let's Encrypt does](https://letsencrypt.org/docs/staging-environment/#staging-certificate-hierarchy).
 
 Upon approval, Let's Encrypt staff will merge your change, which publishes new
 accepted-roots bundles (see below). Rolling a new bundle out to our running CT
