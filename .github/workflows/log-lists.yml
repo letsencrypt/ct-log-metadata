@@ -1,0 +1,42 @@
+name: Log lists
+
+on:
+  push:
+    paths:
+      - 'mirror/**'
+      - 'cmd/**'
+      - 'go.mod'
+      - '.github/workflows/log-lists.yml'
+  pull_request:
+    paths:
+      - 'mirror/**'
+      - 'cmd/**'
+      - 'go.mod'
+      - '.github/workflows/log-lists.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check-log-lists:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        persist-credentials: false
+
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+        cache: false
+
+    - name: Vet Go tools
+      run: go vet ./...
+
+    - name: Install Sunlight
+      run: go install filippo.io/sunlight/cmd/sunlight@v0.11.0
+
+    - name: Check that Sunlight loads every log
+      run: go run ./cmd/check-log-lists mirror/*.log-list.txt
