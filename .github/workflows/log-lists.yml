@@ -1,0 +1,62 @@
+name: Log lists
+
+on:
+  push:
+    paths:
+      - 'mirror/**'
+      - 'cmd/**'
+      - 'go.mod'
+      - '.github/workflows/log-lists.yml'
+  pull_request:
+    paths:
+      - 'mirror/**'
+      - 'cmd/**'
+      - 'go.mod'
+      - '.github/workflows/log-lists.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check-log-lists:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        persist-credentials: false
+
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+        cache: false
+
+    - name: Vet Go tools
+      run: go vet ./...
+
+    - name: Install witnessctl
+      run: go install filippo.io/torchwood/cmd/witnessctl@latest
+
+    - name: Check that every log in the lists loads
+      shell: bash
+      run: |
+        failed=0
+        for list in mirror/*.log-list.txt; do
+          db="${RUNNER_TEMP}/$(basename "${list}").db"
+          if ! witnessctl pull-logs -db "${db}" -source "${list}" -verbose; then
+            echo "::error file=${list}::failed to load the list"
+            failed=1
+            continue
+          fi
+
+          # Compare the number of loaded entries to the number we expect, since
+          # witnessctl will skip invalid entries.
+          want="$(grep -c '^[[:space:]]*vkey ' "${list}" || true)"
+          got="$(witnessctl list-logs -db "${db}" | wc -l)"
+          if [ "${got}" -ne "${want}" ]; then
+            echo "::error file=${list}::loaded ${got} of ${want} logs"
+            failed=1
+          fi
+        done
+        exit "${failed}"
